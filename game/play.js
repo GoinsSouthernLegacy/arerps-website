@@ -14,6 +14,7 @@ import { WheelMenu } from "../systems/wheel/WheelMenu.js";
 import { AdminPanel } from "../systems/admin/AdminPanel.js";
 import { AmbientAudio } from "../systems/audio/AmbientAudio.js";
 import { Combat, WEAPONS } from "../systems/combat/Combat.js";
+import { TowerRide } from "../systems/aquarium/ObservationTower.js";
 import { StaffTruck } from "../systems/vehicles/StaffTruck.js";
 import { Emotes } from "../systems/emotes/Emotes.js";
 import { RpHud } from "../systems/hud/RpHud.js";
@@ -49,6 +50,7 @@ const controls = new PlayerControls(canvas, camera, { joyPad: $("#joy"), joyKnob
 scene.add(controls.avatar);
 const emotes = new Emotes(controls);
 let admin = null;
+const tower = new TowerRide(controls, (m) => toast(m));
 const truck = new StaffTruck({ scene, controls, world, height, ground, isAdmin: () => !!(admin && admin.unlocked), toast: (m, r) => toast(m, r) });
 let rp = null;
 const combat = new Combat({ scene, camera, controls, world, audio, hooks: {
@@ -136,7 +138,7 @@ const useBtn = $("#btnUse");
 useBtn.addEventListener("pointerdown", (e) => { using = true; useBtn.classList.add("down"); useBtn.setPointerCapture(e.pointerId); e.stopPropagation(); });
 useBtn.addEventListener("pointerup", () => { using = false; useBtn.classList.remove("down"); });
 useBtn.addEventListener("pointercancel", () => { using = false; useBtn.classList.remove("down"); });
-addEventListener("keydown", (e) => { if (e.code === "KeyE") truck.toggle(); if (e.code === "Space") using = true; if (e.code === "KeyQ" || e.code === "Tab") { e.preventDefault(); wheel.toggle(wheelItems); } });
+addEventListener("keydown", (e) => { if (e.code === "KeyE") { if (!truck.driving && tower.near()) tower.use(); else truck.toggle(); } if (e.code === "Space") using = true; if (e.code === "KeyQ" || e.code === "Tab") { e.preventDefault(); wheel.toggle(wheelItems); } });
 addEventListener("keyup", (e) => { if (e.code === "Space") using = false; });
 
 // ---------- Flashlight, SPRAID droid + drone ----------
@@ -238,7 +240,7 @@ let hudT = 0;
 const clock = new THREE.Clock();
 function frame() {
   const dt = Math.min(.05, clock.getDelta()), t = clock.elapsedTime; U.uTime.value = t;
-  weather.update(dt); controls.update(dt); truck.update(dt, fx.night); { const d = Math.hypot(controls.pos.x - 61, controls.pos.z - 30); audio.water(Math.max(0, 1 - d / 50) ** 1.5); } combat.update(dt); emotes.update(dt); rp && rp.update(dt, t);
+  weather.update(dt); controls.update(dt); tower.update(); truck.update(dt, fx.night); { const d = Math.hypot(controls.pos.x - 61, controls.pos.z - 30); audio.water(Math.max(0, 1 - d / 50) ** 1.5); } combat.update(dt); emotes.update(dt); rp && rp.update(dt, t);
   if (combat.dead <= 0 && fire.fires.some((f) => f.pos.distanceTo(controls.pos) < 2.5)) combat.damage(12 * dt, "fire");
   if (fx.shake > 0) camera.position.add(new THREE.Vector3((Math.random() - .5), (Math.random() - .5), (Math.random() - .5)).multiplyScalar(fx.shake * .3));
   fx.update(dt, controls.pos); world.update(t, dt); fire.update(dt, camera.position);
@@ -262,4 +264,4 @@ renderer.setAnimationLoop(frame);
 
 $("#loadMsg").textContent = `World ready · ${world.treeCount} trees · ${quality === "high" ? "High" : "Mobile"} graphics`;
 $("#btnStart").addEventListener("click", () => { audio.start(); $("#start").remove(); });
-window.__arerps = { truck, admin, combat, emotes, rp, renderer, frame, weather, fire, controls, world, fx, scene, camera, strike, eq };
+window.__arerps = { tower, truck, admin, combat, emotes, rp, renderer, frame, weather, fire, controls, world, fx, scene, camera, strike, eq };

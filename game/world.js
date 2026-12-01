@@ -1,6 +1,8 @@
 // ARERPS World: Chattanooga-inspired Appalachian Aquatic Discovery Center campus, terrain, river, forest, grass.
 // PLATFORM: iOS (Safari/PWA), web app, website. NOT for Roblox Studio, PC/Xbox engines.
 import * as THREE from "three";
+import { buildAquariumFront } from "../systems/aquarium/AquariumFront.js";
+import { buildTowerInterior, towerGround } from "../systems/aquarium/ObservationTower.js";
 import { buildAquaticExterior, cascadeGround } from "../systems/aquarium/AquaticExterior.js";
 import { buildDispatchCenter } from "../systems/dispatch/DispatchCenter.js";
 
@@ -17,6 +19,7 @@ export function height(x, z) {
 
 // Pier / boardwalk decks the player may stand on above the water.
 export function ground(x, z) {
+  const tg0 = towerGround(x, z); if (tg0 > -50) return tg0;
   const cg = cascadeGround(x, z); if (cg > -50) return cg;
   if (x > 46 && x < 50.4 && z > 55 && z < 84) return .15;
   if (z > 55 && z < 63.2 && Math.abs(x) < 125) return .12;
@@ -142,22 +145,7 @@ export function buildWorld(scene, U, quality = "high") {
     const e2 = new THREE.LineSegments(new THREE.WireframeGeometry(new THREE.ConeGeometry(s * .707, hh, 4, 4)), new THREE.LineBasicMaterial({ color: 0x66737f, transparent: true, opacity: .5 })); e2.rotation.copy(g.rotation); e2.position.copy(g.position); add(e2);
   };
   pyr(-26, 15, -10, 34, 20); pyr(2, 15, -10, 38, 26, .1); pyr(30, 15, -10, 32, 18);
-  // front atrium: sloped glass + columns + canopy
-  const atr = new THREE.Mesh(new THREE.BoxGeometry(46, 12, 16), glassMat); atr.position.set(0, 8, 28); atr.rotation.x = 0; add(atr);
-  const slope = new THREE.Mesh(new THREE.PlaneGeometry(46, 22), glassMat); slope.position.set(0, 20, 12); slope.rotation.x = -Math.PI / 2 * .42; add(slope);
-  for (let i = -3; i <= 3; i++) { const col2 = new THREE.Mesh(new THREE.CylinderGeometry(.5, .5, 12), steel); col2.position.set(i * 7, 6, 36.2); col2.castShadow = true; add(col2); }
-  const canopy = new THREE.Mesh(new THREE.BoxGeometry(50, .6, 10), steel); canopy.position.set(0, 12.2, 31); canopy.castShadow = true; add(canopy);
-  // sign
-  const signTex = canvasTex(1024, 256, (g, w, h) => {
-    g.fillStyle = "#12263a"; g.fillRect(0, 0, w, h); g.fillStyle = "#8fd0ee"; g.beginPath(); g.moveTo(40, 200); g.lineTo(110, 60); g.lineTo(150, 120); g.lineTo(190, 80); g.lineTo(260, 200); g.closePath(); g.fill();
-    g.fillStyle = "#2e7bff"; g.beginPath(); g.ellipse(150, 190, 100, 26, 0, 0, 6.3); g.fill();
-    g.fillStyle = "#fff"; g.font = "bold 92px system-ui"; g.fillText("APPALACHIAN", 300, 120);
-    g.fillStyle = "#8fd0ee"; g.font = "46px system-ui"; g.fillText("AQUATIC DISCOVERY CENTER", 305, 190);
-  });
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(26, 6.5), new THREE.MeshStandardMaterial({ map: signTex, emissiveMap: signTex, emissive: 0xffffff, emissiveIntensity: .1 }));
-  sign.position.set(-4, 12.5, 20.2); add(sign); W.nightMats.push({ m: sign.material, k: 1.2, base: .1 });
-  const motto = new THREE.Mesh(new THREE.PlaneGeometry(10, 14), new THREE.MeshStandardMaterial({ map: canvasTex(256, 360, (g, w, h) => { g.fillStyle = "#1c3a5a"; g.fillRect(0, 0, w, h); g.fillStyle = "#cfe6f5"; g.font = "bold 38px system-ui"; ["EXPLORE", "EDUCATE", "CONSERVE", "TOGETHER"].forEach((t, i) => g.fillText(t, 20, 90 + i * 60)); }) }));
-  motto.position.set(42, 8, 20.3); add(motto);
+  buildAquariumFront(scene, W, { stoneTex, glassMat, steel });
 
   // ---------- Observation tower ----------
   const tw = new THREE.Group(); tw.position.set(70, 0, -26);
@@ -165,11 +153,10 @@ export function buildWorld(scene, U, quality = "high") {
   const frame = new THREE.LineSegments(new THREE.WireframeGeometry(new THREE.CylinderGeometry(3.6, 6.2, 92, 8, 14)), new THREE.LineBasicMaterial({ color: 0x5c6a76 })); frame.position.y = 46; tw.add(frame);
   const core = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 2.4, 92, 12), steel); core.position.y = 46; core.castShadow = true; tw.add(core);
   const deck = new THREE.Mesh(new THREE.CylinderGeometry(9.5, 7, 3, 24), steel); deck.position.y = 93; deck.castShadow = true; tw.add(deck);
-  const cab = new THREE.Mesh(new THREE.CylinderGeometry(6, 6, 6, 24, 1, true), glassMat); cab.position.y = 97.5; tw.add(cab);
-  const troof = new THREE.Mesh(new THREE.ConeGeometry(8, 3, 24), roofMat); troof.position.y = 102; tw.add(troof);
-  const rl = new THREE.Mesh(new THREE.TorusGeometry(9.4, .12, 6, 40), rail); rl.rotation.x = Math.PI / 2; rl.position.y = 95; tw.add(rl);
+  const troof = new THREE.Mesh(new THREE.ConeGeometry(8, 3, 24), roofMat); troof.position.y = 103.2; tw.add(troof);
   const base = new THREE.Mesh(new THREE.CylinderGeometry(8, 9, 6, 24), new THREE.MeshStandardMaterial({ map: stoneTex })); base.position.y = 3; base.castShadow = true; tw.add(base);
-  add(tw); W.colliders.push({ minX: 61, maxX: 79, minZ: -35, maxZ: -17, maxY: 100 });
+  buildTowerInterior(tw, W, { glassMat, steel });
+  add(tw); W.colliders.push({ minX: 61, maxX: 79, minZ: -35, maxZ: -17, maxY: 92 });
 
   // ---------- Other campus buildings ----------
   wall("Research Center", -100, -30, 56, 20, 34);
